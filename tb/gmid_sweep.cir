@@ -1,0 +1,25 @@
+* gm/Id and current-density (Id/W) versus Vgs for Sky130 1.8 V NMOS and PMOS at L = 0.5 um
+* Use this to justify transistor sizes (see README, "Sizing"). W is 10 um; Id/W scales linearly with W.
+.include "../build/run_cfg.inc"
+.option scale=1.0u
+Vdd vdd 0 1.8
+Vgn gn 0 0.5
+Vdn dn 0 0.9
+XMN dn gn 0 0 sky130_fd_pr__nfet_01v8 W=10 L=0.5
+Vgp gp 0 0.9
+Vdp dp 0 0.9
+XMP dp gp vdd vdd sky130_fd_pr__pfet_01v8 W=10 L=0.5
+.control
+save @m.xmn.msky130_fd_pr__nfet_01v8[gm] @m.xmn.msky130_fd_pr__nfet_01v8[id]
+dc Vgn 0.2 1.0 0.01
+let gmid_n = @m.xmn.msky130_fd_pr__nfet_01v8[gm] / @m.xmn.msky130_fd_pr__nfet_01v8[id]
+let idw_n  = @m.xmn.msky130_fd_pr__nfet_01v8[id] / 10
+wrdata ../results/gmid_nmos.csv gmid_n idw_n
+save @m.xmp.msky130_fd_pr__pfet_01v8[gm] @m.xmp.msky130_fd_pr__pfet_01v8[id]
+* PMOS: gate voltage swept from 1.6 V down to 0.8 V, i.e. Vsg = 1.8 - Vgp goes 0.2 -> 1.0 V
+dc Vgp 1.6 0.8 -0.01
+let gmid_p = @m.xmp.msky130_fd_pr__pfet_01v8[gm] / abs(@m.xmp.msky130_fd_pr__pfet_01v8[id])
+let idw_p  = abs(@m.xmp.msky130_fd_pr__pfet_01v8[id]) / 10
+wrdata ../results/gmid_pmos.csv gmid_p idw_p
+.endc
+.end
