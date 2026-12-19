@@ -1,0 +1,13 @@
+# Ngspice generated files
+*.raw
+*.log
+*.dat
+
+# Xschem generated files
+*.bak
+*. sch~
+
+# Editor and OS files
+*~
+.DS_Store
+.vscode/
