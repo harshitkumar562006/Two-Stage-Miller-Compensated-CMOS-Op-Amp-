@@ -1,40 +1,33 @@
+
 # Two-Stage Miller-Compensated CMOS Operational Amplifier
 
 ## Project Overview
 
-This project implements and simulates a two-stage CMOS operational amplifier using the **SkyWater SKY130A 130 nm Process Design Kit (PDK)**.
+This project involves the transistor-level design and simulation of a two-stage Miller-compensated CMOS operational amplifier using the **SkyWater SKY130A 130 nm PDK**.
 
-The circuit is designed at the transistor level using Xschem and simulated using Ngspice. Miller compensation is incorporated to improve frequency stability.
+The circuit is designed in Xschem and simulated using Ngspice. Miller compensation is used to improve amplifier frequency stability.
 
 ## Tools and Technologies
 
-- **PDK:** SkyWater SKY130A (130 nm)
-- **Schematic Editor:** Xschem
-- **Circuit Simulator:** Ngspice 36
-- **Plotting:** Gnuplot
-- **Environment:** Ubuntu on WSL
+- SkyWater SKY130A 130 nm PDK
+- Xschem
+- Ngspice 36
+- Gnuplot
+- Ubuntu on WSL
 
 ## Circuit Architecture
 
 The design consists of:
 
-1. **Differential input stage:** NMOS differential pair (M1, M2).
-2. **Active load:** PMOS current-mirror load (M3, M4).
-3. **Tail current source:** NMOS transistor (M5).
-4. **Bias circuit:** NMOS bias reference (M8) and resistor R1.
-5. **Second gain stage:** PMOS common-source transistor (M6) with NMOS current sink (M7).
-6. **Miller compensation:** Capacitor C1 and series resistor R2 connected between the first-stage output and the final output.
+1. NMOS differential input pair (M1, M2).
+2. PMOS current-mirror active load (M3, M4).
+3. NMOS tail current source (M5).
+4. NMOS bias-reference transistor (M8).
+5. PMOS common-source second stage (M6).
+6. NMOS output current sink (M7).
+7. Miller compensation network (C1 and R2).
 
-## Transistor Sizing
-
-| Transistor | Function | Width (µm) | Length (µm) | Fingers |
-|---|---|---:|---:|---:|
-| M1, M2 | NMOS differential pair | 10.2 | 1.5 | 2 |
-| M3, M4 | PMOS active load | 10 | 0.5 | 2 |
-| M5 | NMOS tail current source | 20 | 2 | 4 |
-| M6 | PMOS second-stage transistor | 60 | 0.5 | 12 |
-| M7 | NMOS output current sink | 60 | 2 | 12 |
-| M8 | NMOS bias reference | 10 | 2 | 2 |
+**Biasing note:** The current simulation testbenches use fixed ideal bias voltages of 0.75 V and 0.73215 V. M8 is present in the schematic but does not generate these bias voltages in the current testbenches.
 
 ## Circuit Parameters
 
@@ -42,88 +35,103 @@ The design consists of:
 |---|---:|
 | Supply voltage | 1.8 V |
 | Input common-mode voltage | 0.9 V |
-| Compensation capacitor (C1) | 1 pF |
-| Compensation resistor (R2) | 1 kΩ |
-| Bias resistor (R1) | 100 kΩ |
-| Simulation temperature | 27 °C |
+| Compensation capacitor | 1 pF |
+| Compensation resistor | 1 kΩ |
+| Bias resistor (schematic) | 100 kΩ |
+| Nominal temperature | 27 °C |
 
 ## Simulation Results
 
-### 1. DC Operating Point
+### DC Operating Point
 
-| Parameter | Simulated value |
+| Parameter | Result |
 |---|---:|
-| Output voltage | 0.359 V |
-| Supply current magnitude | 97.22 µA |
-| Estimated power consumption | 175 µW |
+| Output voltage | 0.900053 V |
+| Supply current magnitude | 165.296 µA |
+| Estimated power consumption | 297.53 µW |
 
-Power consumption is estimated using:
+Power is estimated using:
 
 \[
 P = V_{DD}\times |I_{DD}|
 \]
 
-### 2. AC Analysis
+### AC Analysis
 
-The AC response was simulated over a frequency range of 1 Hz to 1 GHz.
+- Low-frequency gain: approximately 73.80 dB.
+- Approximate direct input-to-output 0 dB crossover: 39.25 MHz.
 
-The magnitude plot indicates approximately 36 dB of low-frequency gain in the latest plotted run. The gain crossover appears around the MHz range; exact unity-gain frequency and phase margin require further numerical extraction and loop-gain verification.
+The crossover is not a validated return-ratio unity-gain bandwidth. Phase margin has not yet been established.
 
-### 3. Transient Analysis
+![AC Gain](results/ac_gain.png)
 
-A small input pulse was applied to examine the output response.
+![AC Phase](results/ac_phase.png)
 
-| Parameter | Observed value |
+### Transient and Slew-Rate Analysis
+
+- Output voltage range: approximately 0.900000–1.000123 V.
+- Positive maximum slope: approximately 9.31 V/µs.
+- Negative maximum slope: approximately -9.10 V/µs.
+
+These are preliminary numerical measurements from the transient testbench.
+
+### CMRR and PSRR
+
+| Parameter | Result |
 |---|---:|
-| Simulation duration | 20 µs |
-| Minimum output voltage | 0.358951 V |
-| Maximum output voltage | 0.488217 V |
-| Final output voltage | 0.474387 V |
-| Output voltage variation | 129.267 mV |
+| Differential-mode gain | 73.79 dB |
+| Common-mode gain | 21.32 dB |
+| Estimated CMRR | 52.46 dB |
+| Supply-to-output transfer magnitude | -3.08 dB |
 
-## Project Files
+These results are preliminary and depend on the current testbench configuration.
+
+### PVT Analysis
+
+PVT simulations were performed across five process corners (TT, FF, SS, SF, FS) at -40 °C, 27 °C, and 125 °C.
+
+A total of 15 operating-point simulations were completed. Significant output-voltage variation was observed, indicating that the present fixed-bias implementation is not PVT robust.
+
+Detailed results: `results/pvt_results.csv`
+
+### Monte Carlo Exploration
+
+Six exploratory simulations were performed using the SKY130 mismatch model section. Mismatch-model activation and statistical validity have not yet been independently verified.
+
+Results: `results/monte_carlo_results.csv`
+
+## Repository Structure
 
 ```text
-two_stage_opamp/
-├── two_stage_opamp.sch
-├── two_stage_opamp.spice
-├── transient.txt
-├── ac_bode.txt
-├── ac_response.txt
-├── transient_plot.png
-├── bode_plot.png
+.
 ├── README.md
-└── ...
+├── .gitignore
+├── schematic/
+│   └── two_stage_opamp.sch
+├── simulation/
+│   ├── opcheck.spice
+│   ├── ac_test.spice
+│   ├── slew_test.spice
+│   ├── cmrr_diff.spice
+│   ├── cmrr_common.spice
+│   ├── psrr.spice
+│   └── offset_test.spice
+└── results/
+    ├── ac_gain.png
+    ├── ac_phase.png
+    ├── pvt_results.csv
+    └── monte_carlo_results.csv
 ```
 
 ## How to Run
 
-1. Install Ngspice and the Sky130A PDK.
-2. Open the schematic using Xschem.
-3. Generate the SPICE netlist.
-4. Run the simulation:
+1. Install Ngspice and configure the SKY130A PDK.
+2. Open `schematic/two_stage_opamp.sch` in Xschem.
+3. Navigate to the simulation directory.
+4. Run a testbench using:
 
 ```bash
-ngspice two_stage_opamp.spice
+ngspice opcheck.spice
 ```
 
-5. Run AC or transient analyses using the appropriate Ngspice commands.
-
-## Current Limitations and Future Improvements
-
-The present simulation is an initial transistor-level implementation. The DC output operating point is relatively close to the lower supply rail, so the design needs further bias optimization before it can be considered a validated linear operational amplifier.
-
-Potential improvements include:
-
-- Optimize transistor dimensions and bias currents.
-- Improve output DC operating point and output swing.
-- Verify DC gain and unity-gain bandwidth.
-- Determine phase margin using a proper open-loop return-ratio measurement.
-- Evaluate slew rate and settling time.
-- Perform process, voltage and temperature (PVT) analysis.
-- Perform Monte Carlo mismatch analysis.
-- Explore layout, DRC and LVS using the Sky130A design flow.
-
-## Conclusion
-
-This project demonstrates the design and initial simulation of a two-stage CMOS operational amplifier using an open-source analog IC design environment. It provides practical experience with transistor-level circuit design, Sky130 PDK integration, AC analysis, transient analysis and Miller compensation.
+s.
